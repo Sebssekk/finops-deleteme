@@ -1,0 +1,23 @@
+metadata:
+  name: "Ensure all GCP vm have required labels (environment, owner, service)"
+  id: "CUSTOM_GCP_LABELS_01"
+  category: "CONVENTION"
+scope:
+  provider: "gcp"
+definition:
+  and:
+    - cond_type: "attribute"
+      resource_types:
+        - "google_compute_instance"
+      attribute: "labels.environment"
+      operator: "exists"
+    - cond_type: "attribute"
+      resource_types:
+        - "google_compute_instance"
+      attribute: "labels.owner"
+      operator: "exists"
+    - cond_type: "attribute"
+      resource_types:
+        - "google_compute_instance"
+      attribute: "labels.service"
+      operator: "exists"
