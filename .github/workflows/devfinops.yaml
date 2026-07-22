@@ -1,0 +1,56 @@
+name: FinOps CI/CD Cost Guardrail
+
+on:
+  pull_request:
+    types: [opened, synchronize, closed, reopened]
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+  pull-requests: write
+
+jobs:
+  diff:
+    name: Evaluate PR Cost Delta
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    steps:
+      # Checkout steps are skipped on closed PRs since diffing is not needed —
+      # the diff action below detects the closed event and updates the PR's
+      # status in the Infracost dashboard (MERGED or CLOSED) without scanning.
+      - name: Checkout PR branch (head)
+        uses: actions/checkout@v4
+        if: github.event.action != 'closed'
+        with:
+          path: head
+
+      - name: Checkout base branch (base)
+        uses: actions/checkout@v4
+        if: github.event.action != 'closed'
+        with:
+          ref: ${{ github.event.pull_request.base.ref }}
+          path: base
+
+      # 1. Generate and post the cost difference as a PR comment automatically
+      - name: Infracost Diff & PR Comment
+        uses: infracost/actions/diff@v4
+        with:
+          api-key: ${{ secrets.INFRACOST_API_KEY }}
+          base-path: base
+          head-path: head
+
+  scan:
+    name: Update Infracost Dashboard
+    if: github.event_name == 'push'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout Code
+        uses: actions/checkout@v4
+
+      # Analyzes the merged code and updates the central dashboard
+      - name: Infracost Dashboard Scan
+        uses: infracost/actions/scan@v4
+        with:
+          api-key: ${{ secrets.INFRACOST_API_KEY }}
+          path: .
