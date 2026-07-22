@@ -1,6 +1,7 @@
 resource "google_compute_instance" "web_portal_vm" {
-  name         = "demo-vm-01"
-  machine_type = "e2-small"
+  count = 2
+  name         = "demo-vm-0${count.index}"
+  machine_type = "n2-standard-8"
   zone         = "${var.region}-a" 
   
   labels = {
